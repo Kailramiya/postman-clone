@@ -1,0 +1,91 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-pm-bg text-pm-text font-sans text-[13px] antialiased;
+  overflow: hidden;
+}
+
+/* ----- Scrollbars: thin, Postman-like ----- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-pm-divider rounded;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-pm-faint;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@layer components {
+  /* Pill button used for the method tags and method dropdown */
+  .pm-input {
+    @apply bg-pm-input border border-pm-border rounded px-2.5 py-1.5 text-pm-text
+           outline-none focus:border-orange/70 transition-colors;
+  }
+
+  .pm-btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded px-3 py-1.5
+           font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .pm-btn-primary {
+    @apply pm-btn bg-orange hover:bg-orange-hover text-black;
+  }
+  .pm-btn-ghost {
+    @apply pm-btn text-pm-muted hover:text-pm-text hover:bg-pm-hover;
+  }
+  .pm-btn-outline {
+    @apply pm-btn border border-pm-divider text-pm-text hover:border-pm-faint hover:bg-pm-hover;
+  }
+
+  .pm-tab {
+    @apply px-3 py-2 text-pm-muted hover:text-pm-text cursor-pointer border-b-2
+           border-transparent transition-colors whitespace-nowrap;
+  }
+  .pm-tab-active {
+    @apply text-pm-text border-orange;
+  }
+
+  /* Highlighting layer behind transparent inputs (for {{vars}}) */
+  .var-token {
+    @apply text-orange;
+  }
+  .var-token-unresolved {
+    @apply text-status-clienterr;
+  }
+}
+
+/* Thin animated indeterminate bar shown while a request is in flight */
+@keyframes pm-progress {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
+.pm-progress-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  height: 100%;
+  width: 40%;
+  @apply bg-orange;
+  animation: pm-progress 0.9s ease-in-out infinite;
+}

@@ -1,0 +1,181 @@
+"""
+Seed the database with sample data so the app is usable on first launch.
+
+Run with:  python -m app.seed   (from the backend/ directory)
+
+Seeds:
+  • Two collections of ready-to-send requests against public test APIs
+    (jsonplaceholder.typicode.com and httpbin.org)
+  • Two environments ('JSONPlaceholder' and 'httpbin') with variables
+  • A few history entries so the History tab is non-empty
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from .database import Base, SessionLocal, engine
+from . import models
+
+
+def _kv(key: str, value: str = "", enabled: bool = True) -> dict:
+    return {"key": key, "value": value, "enabled": enabled}
+
+
+def seed() -> None:
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    db = SessionLocal()
+    try:
+        # ----------------------------------------------------------------- #
+        #  Collection 1 — JSONPlaceholder CRUD
+        # ----------------------------------------------------------------- #
+        jsonplaceholder = models.Collection(
+            name="JSONPlaceholder API",
+            description="A sample CRUD collection against the free JSONPlaceholder test API.",
+            requests=[
+                models.Request(
+                    name="List Posts",
+                    method="GET",
+                    url="{{base_url}}/posts",
+                    query_params=[_kv("_limit", "10")],
+                    sort_order=0,
+                ),
+                models.Request(
+                    name="Get Post by ID",
+                    method="GET",
+                    url="{{base_url}}/posts/1",
+                    sort_order=1,
+                ),
+                models.Request(
+                    name="Create Post",
+                    method="POST",
+                    url="{{base_url}}/posts",
+                    headers=[_kv("Content-Type", "application/json")],
+                    body_type="raw",
+                    body_language="json",
+                    body_raw='{\n  "title": "Hello Postman Clone",\n  "body": "Sent from the runner",\n  "userId": 1\n}',
+                    sort_order=2,
+                ),
+                models.Request(
+                    name="Update Post",
+                    method="PUT",
+                    url="{{base_url}}/posts/1",
+                    headers=[_kv("Content-Type", "application/json")],
+                    body_type="raw",
+                    body_language="json",
+                    body_raw='{\n  "id": 1,\n  "title": "Updated title"\n}',
+                    sort_order=3,
+                ),
+                models.Request(
+                    name="Delete Post",
+                    method="DELETE",
+                    url="{{base_url}}/posts/1",
+                    sort_order=4,
+                ),
+            ],
+        )
+
+        # ----------------------------------------------------------------- #
+        #  Collection 2 — httpbin (auth, headers, form bodies)
+        # ----------------------------------------------------------------- #
+        httpbin = models.Collection(
+            name="httpbin Playground",
+            description="Demonstrates headers, auth, and different body types via httpbin.org.",
+            requests=[
+                models.Request(
+                    name="Inspect Headers",
+                    method="GET",
+                    url="https://httpbin.org/headers",
+                    headers=[_kv("X-Demo-Header", "postman-clone")],
+                    sort_order=0,
+                ),
+                models.Request(
+                    name="Bearer Auth",
+                    method="GET",
+                    url="https://httpbin.org/bearer",
+                    auth={"type": "bearer", "token": "{{api_token}}"},
+                    sort_order=1,
+                ),
+                models.Request(
+                    name="Basic Auth",
+                    method="GET",
+                    url="https://httpbin.org/basic-auth/admin/secret",
+                    auth={"type": "basic", "username": "admin", "password": "secret"},
+                    sort_order=2,
+                ),
+                models.Request(
+                    name="Form Submit",
+                    method="POST",
+                    url="https://httpbin.org/post",
+                    body_type="x-www-form-urlencoded",
+                    body_form=[_kv("framework", "fastapi"), _kv("client", "nextjs")],
+                    sort_order=3,
+                ),
+            ],
+        )
+
+        db.add_all([jsonplaceholder, httpbin])
+
+        # ----------------------------------------------------------------- #
+        #  Environments
+        # ----------------------------------------------------------------- #
+        db.add_all(
+            [
+                models.Environment(
+                    name="JSONPlaceholder",
+                    variables=[
+                        models.EnvironmentVariable(
+                            key="base_url", value="https://jsonplaceholder.typicode.com"
+                        ),
+                        models.EnvironmentVariable(key="api_token", value="demo-token-123"),
+                    ],
+                ),
+                models.Environment(
+                    name="httpbin",
+                    variables=[
+                        models.EnvironmentVariable(key="base_url", value="https://httpbin.org"),
+                        models.EnvironmentVariable(key="api_token", value="httpbin-token-xyz"),
+                    ],
+                ),
+            ]
+        )
+
+        # ----------------------------------------------------------------- #
+        #  History (a few recent executed requests)
+        # ----------------------------------------------------------------- #
+        now = datetime.now(timezone.utc)
+        db.add_all(
+            [
+                models.RequestHistory(
+                    method="GET",
+                    url="https://jsonplaceholder.typicode.com/posts/1",
+                    status_code=200,
+                    duration_ms=142,
+                    response_size=292,
+                    request_snapshot={
+                        "method": "GET",
+                        "url": "https://jsonplaceholder.typicode.com/posts/1",
+                    },
+                    created_at=now - timedelta(minutes=4),
+                ),
+                models.RequestHistory(
+                    method="GET",
+                    url="https://httpbin.org/headers",
+                    status_code=200,
+                    duration_ms=311,
+                    response_size=181,
+                    request_snapshot={"method": "GET", "url": "https://httpbin.org/headers"},
+                    created_at=now - timedelta(minutes=2),
+                ),
+            ]
+        )
+
+        db.commit()
+        print("Database seeded: 2 collections, 2 environments, 2 history entries.")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    seed()
