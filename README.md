@@ -240,11 +240,16 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
-python -m app.seed            # create + seed the SQLite database
-uvicorn app.main:app --reload --port 8000
+
+# Seed (idempotent — skips if already seeded) and start, in one command:
+python -m app.seed && uvicorn app.main:app --reload --port 8000
 ```
 
 Backend runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
+
+> `python -m app.seed` only inserts sample data when the database is empty, so
+> it is safe to leave in the start command. Use `python -m app.seed --force`
+> to wipe and reseed during local development.
 
 ### 2. Frontend
 
@@ -276,9 +281,10 @@ environment and hit **Send** on *List Posts* to see a real response.
 ## 📦 Deployment
 
 - **Backend** (Render / Railway): start command
-  `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Run `python -m app.seed`
-  once after the first deploy. (SQLite lives on the instance's disk; use a
-  persistent disk for durability.)
+  `python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+  The seed step is idempotent, so the sample data is created on the first boot
+  and skipped on every restart (user data is never wiped). SQLite lives on the
+  instance's disk — attach a persistent disk for durability.
 - **Frontend** (Vercel): set `NEXT_PUBLIC_API_URL` to the deployed backend URL,
   build command `npm run build`.
 

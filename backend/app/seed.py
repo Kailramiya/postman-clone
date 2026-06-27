@@ -1,7 +1,13 @@
 """
 Seed the database with sample data so the app is usable on first launch.
 
-Run with:  python -m app.seed   (from the backend/ directory)
+Usage:
+  python -m app.seed            # idempotent — seeds only if the DB is empty
+  python -m app.seed --force    # drop everything and reseed (local reset)
+
+Designed to be safe to chain into the server start command: on a normal
+restart it detects existing data and does nothing, so user-created
+collections survive redeploys. Only `--force` is destructive.
 
 Seeds:
   • Two collections of ready-to-send requests against public test APIs
@@ -11,6 +17,7 @@ Seeds:
 """
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timedelta, timezone
 
 from .database import Base, SessionLocal, engine
@@ -21,9 +28,22 @@ def _kv(key: str, value: str = "", enabled: bool = True) -> dict:
     return {"key": key, "value": value, "enabled": enabled}
 
 
-def seed() -> None:
-    Base.metadata.drop_all(bind=engine)
+def seed(force: bool = False) -> None:
+    """Populate the database with sample data.
+
+    With `force=True` the schema is dropped and rebuilt. Otherwise, if any
+    collections already exist the function is a no-op (idempotent), making it
+    safe to run on every server start.
+    """
+    if force:
+        Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+
+    if not force:
+        with SessionLocal() as existing:
+            if existing.query(models.Collection).first() is not None:
+                print("Database already seeded - skipping.")
+                return
 
     db = SessionLocal()
     try:
@@ -178,4 +198,4 @@ def seed() -> None:
 
 
 if __name__ == "__main__":
-    seed()
+    seed(force="--force" in sys.argv)
