@@ -271,8 +271,9 @@ environment and hit **Send** on *List Posts* to see a real response.
 `python -m app.seed` creates:
 
 - **JSONPlaceholder API** — a 5-request CRUD collection using `{{base_url}}`.
-- **httpbin Playground** — headers, Bearer auth, Basic auth, and a form POST.
-- **2 environments** — `JSONPlaceholder` and `httpbin` with `base_url` /
+- **Postman Echo Playground** — headers, Bearer auth, Basic auth, and a form POST
+  (uses `postman-echo.com`, Postman's reliable echo service).
+- **2 environments** — `JSONPlaceholder` and `Postman Echo` with `base_url` /
   `api_token` variables.
 - **History entries** so the History tab is populated on first launch.
 

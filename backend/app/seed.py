@@ -11,8 +11,8 @@ collections survive redeploys. Only `--force` is destructive.
 
 Seeds:
   • Two collections of ready-to-send requests against public test APIs
-    (jsonplaceholder.typicode.com and httpbin.org)
-  • Two environments ('JSONPlaceholder' and 'httpbin') with variables
+    (jsonplaceholder.typicode.com and postman-echo.com)
+  • Two environments ('JSONPlaceholder' and 'Postman Echo') with variables
   • A few history entries so the History tab is non-empty
 """
 from __future__ import annotations
@@ -97,37 +97,40 @@ def seed(force: bool = False) -> None:
         )
 
         # ----------------------------------------------------------------- #
-        #  Collection 2 — httpbin (auth, headers, form bodies)
+        #  Collection 2 — Postman Echo (auth, headers, form bodies)
+        #  postman-echo.com is Postman's official, highly-reliable echo
+        #  service (httpbin.org is frequently down / rate-limited).
         # ----------------------------------------------------------------- #
-        httpbin = models.Collection(
-            name="httpbin Playground",
-            description="Demonstrates headers, auth, and different body types via httpbin.org.",
+        echo = models.Collection(
+            name="Postman Echo Playground",
+            description="Demonstrates headers, auth, and body types via Postman's echo service.",
             requests=[
                 models.Request(
                     name="Inspect Headers",
                     method="GET",
-                    url="https://httpbin.org/headers",
+                    url="https://postman-echo.com/get",
                     headers=[_kv("X-Demo-Header", "postman-clone")],
                     sort_order=0,
                 ),
                 models.Request(
                     name="Bearer Auth",
                     method="GET",
-                    url="https://httpbin.org/bearer",
+                    url="https://postman-echo.com/get",
                     auth={"type": "bearer", "token": "{{api_token}}"},
                     sort_order=1,
                 ),
                 models.Request(
                     name="Basic Auth",
                     method="GET",
-                    url="https://httpbin.org/basic-auth/admin/secret",
-                    auth={"type": "basic", "username": "admin", "password": "secret"},
+                    # postman-echo validates the credentials postman/password.
+                    url="https://postman-echo.com/basic-auth",
+                    auth={"type": "basic", "username": "postman", "password": "password"},
                     sort_order=2,
                 ),
                 models.Request(
                     name="Form Submit",
                     method="POST",
-                    url="https://httpbin.org/post",
+                    url="https://postman-echo.com/post",
                     body_type="x-www-form-urlencoded",
                     body_form=[_kv("framework", "fastapi"), _kv("client", "nextjs")],
                     sort_order=3,
@@ -135,7 +138,7 @@ def seed(force: bool = False) -> None:
             ],
         )
 
-        db.add_all([jsonplaceholder, httpbin])
+        db.add_all([jsonplaceholder, echo])
 
         # ----------------------------------------------------------------- #
         #  Environments
@@ -152,10 +155,10 @@ def seed(force: bool = False) -> None:
                     ],
                 ),
                 models.Environment(
-                    name="httpbin",
+                    name="Postman Echo",
                     variables=[
-                        models.EnvironmentVariable(key="base_url", value="https://httpbin.org"),
-                        models.EnvironmentVariable(key="api_token", value="httpbin-token-xyz"),
+                        models.EnvironmentVariable(key="base_url", value="https://postman-echo.com"),
+                        models.EnvironmentVariable(key="api_token", value="echo-token-xyz"),
                     ],
                 ),
             ]
@@ -181,11 +184,11 @@ def seed(force: bool = False) -> None:
                 ),
                 models.RequestHistory(
                     method="GET",
-                    url="https://httpbin.org/headers",
+                    url="https://postman-echo.com/get",
                     status_code=200,
                     duration_ms=311,
                     response_size=181,
-                    request_snapshot={"method": "GET", "url": "https://httpbin.org/headers"},
+                    request_snapshot={"method": "GET", "url": "https://postman-echo.com/get"},
                     created_at=now - timedelta(minutes=2),
                 ),
             ]
